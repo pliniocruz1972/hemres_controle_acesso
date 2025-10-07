@@ -6,6 +6,8 @@ Sistema web móvel para controle automatizado de acesso às salas de eventos, co
 
 O **Sistema de Controle de Acesso** é uma aplicação web otimizada para dispositivos móveis que permite o controle eficiente do acesso às salas de eventos. O sistema utiliza leitura de QR Code via câmera do dispositivo ou entrada manual, verificando se o participante está inscrito na atividade específica em andamento.
 
+Desenvolvido Full Stack por Plínio Cruz.
+
 Desenvolvido especificamente para o **Salão do Turismo**, o sistema oferece interface intuitiva, liberação geral para completar salas, relatórios em tempo real e histórico completo de acessos.
 
 ## ✨ Funcionalidades
@@ -426,3 +428,4 @@ Desenvolvido para otimizar o controle de acesso em eventos.
 ---
 
 💡 **Dica**: Para melhor experiência, utilize dispositivos com boa qualidade de câmera e conexão estável à internet. Configure HTTPS para acesso total à câmera do dispositivo.
+
