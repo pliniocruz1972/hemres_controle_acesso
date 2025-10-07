@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Câmera QR</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background: #f5f5f5;
+        }
+        .container { 
+            max-width: 400px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button { 
+            width: 100%; 
+            padding: 15px; 
+            font-size: 16px; 
+            margin: 10px 0; 
+            border: none; 
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        #status { 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 5px; 
+            text-align: center;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        #qr-reader { 
+            border: 2px solid #007bff; 
+            border-radius: 10px; 
+            margin: 10px 0;
+            min-height: 200px;
+            display: none;
+        }
+        
+        /* Estilos para controlar a biblioteca QR */
+        #qrr-overlay, #qrr-container {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            z-index: 9999 !important;
+            background: rgba(0,0,0,0.9) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        
+        #qrr-container {
+            background: white !important;
+            border-radius: 15px !important;
+            max-width: 450px !important;
+            max-height: 80vh !important;
+            margin: 20px !important;
+            padding: 20px !important;
+            position: relative !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3) !important;
+        }
+        
+        #qrr-close {
+            position: absolute !important;
+            top: 10px !important;
+            right: 15px !important;
+            font-size: 30px !important;
+            cursor: pointer !important;
+            color: #999 !important;
+            z-index: 10000 !important;
+            background: #f8f9fa !important;
+            width: 35px !important;
+            height: 35px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+        }
+        
+        #qrr-close:hover {
+            background: #e9ecef !important;
+            color: #333 !important;
+        }
+        
+        #qrr-canvas {
+            max-width: 100% !important;
+            border-radius: 10px !important;
+            border: 2px solid #007bff !important;
+        }
+        
+        #qrr-loading-message {
+            text-align: center !important;
+            padding: 20px !important;
+            color: #007bff !important;
+            font-size: 16px !important;
+        }
+        
+        #qrr-output {
+            margin-top: 15px !important;
+            text-align: center !important;
+            padding: 10px !important;
+            background: #f8f9fa !important;
+            border-radius: 8px !important;
+        }
+        
+        #qrr-ok {
+            background: #007bff !important;
+            color: white !important;
+            padding: 10px 20px !important;
+            border-radius: 5px !important;
+            text-decoration: none !important;
+            display: inline-block !important;
+            margin-top: 15px !important;
+            border: none !important;
+            cursor: pointer !important;
+        }
+        
+        #qrr-ok:hover {
+            background: #0056b3 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔍 Teste de Câmera QR</h2>
+        
+        <div id="status" class="warning">
+            Aguardando teste...
+        </div>
+        
+        <button id="btn-test" class="btn-primary">
+            📷 TESTAR CÂMERA
+        </button>
+        
+        <div id="qr-reader"></div>
+        
+        <div>
+            <h4>📋 Log de Teste:</h4>
+            <div id="log" style="background: #f8f9fa; padding: 10px; border-radius: 5px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto;">
+                Iniciando teste...<br>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <small><strong>Instruções:</strong><br>
+            1. Clique em "TESTAR CÂMERA"<br>
+            2. Permita acesso à câmera se solicitado<br>
+            3. Observe os logs para identificar problemas</small>
+        </div>
+    </div>
+
+    <!-- Scripts necessários -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="qrcodereader/dist/js/qrcode-reader.min.js"></script>
+    
+    <script>
+        let cameraAtiva = false;
+        
+        function log(mensagem) {
+            const agora = new Date().toLocaleTimeString();
+            $('#log').append(`[${agora}] ${mensagem}<br>`);
+            $('#log').scrollTop($('#log')[0].scrollHeight);
+            console.log(mensagem);
+        }
+        
+        $(document).ready(function() {
+            log('✅ jQuery carregado');
+            
+            // Verificar biblioteca QR
+            if (typeof $.qrCodeReader !== 'undefined') {
+                log('✅ Biblioteca QR Code disponível');
+                updateStatus('Biblioteca QR carregada com sucesso', 'success');
+            } else {
+                log('❌ Biblioteca QR Code NÃO encontrada');
+                updateStatus('ERRO: Biblioteca QR não carregada', 'error');
+                $('#btn-test').text('❌ BIBLIOTECA INDISPONÍVEL').addClass('btn-danger').prop('disabled', true);
+                return;
+            }
+            
+            // Testar API de mídia
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                log('✅ API MediaDevices disponível');
+            } else {
+                log('❌ API MediaDevices NÃO disponível');
+                updateStatus('ERRO: Navegador não suporta câmera', 'error');
+            }
+            
+            // Configurar biblioteca
+            try {
+                $.qrCodeReader.jsQRpath = "qrcodereader/dist/js/jsQR/jsQR.min.js";
+                $.qrCodeReader.beepPath = "qrcodereader/dist/audio/beep.mp3";
+                log('✅ Biblioteca QR configurada');
+            } catch (error) {
+                log('❌ Erro ao configurar biblioteca: ' + error.message);
+            }
+            
+            // Evento do botão
+            $('#btn-test').click(function() {
+                if (cameraAtiva) {
+                    pararCamera();
+                } else {
+                    iniciarCamera();
+                }
+            });
+        });
+        
+        function updateStatus(mensagem, tipo) {
+            $('#status').removeClass('success error warning').addClass(tipo).text(mensagem);
+        }
+        
+        function iniciarCamera() {
+            log('🎬 Tentando iniciar câmera...');
+            updateStatus('Iniciando câmera...', 'warning');
+            
+            try {
+                $('#qr-reader').show();
+                
+                $('#qr-reader').qrCodeReader({
+                    callback: function(code) {
+                        log('🎯 QR Code detectado: ' + code);
+                        updateStatus('QR Code lido: ' + code, 'success');
+                    },
+                    videoError: function(error) {
+                        log('❌ Erro de vídeo: ' + error.message);
+                        updateStatus('ERRO: ' + error.message, 'error');
+                        pararCamera();
+                    }
+                });
+                
+                // Simular clique para abrir
+                setTimeout(() => {
+                    $('#qr-reader').trigger('click');
+                    log('📷 Comando de abertura enviado');
+                    
+                    cameraAtiva = true;
+                    $('#btn-test').text('⏹️ PARAR CÂMERA').removeClass('btn-primary').addClass('btn-danger');
+                    updateStatus('Câmera ativa - Posicione um QR Code', 'success');
+                }, 500);
+                
+            } catch (error) {
+                log('❌ Erro ao inicializar: ' + error.message);
+                updateStatus('ERRO: ' + error.message, 'error');
+                pararCamera();
+            }
+        }
+        
+        function pararCamera() {
+            log('⏹️ Parando câmera...');
+            
+            try {
+                if ($.qrCodeReader && $.qrCodeReader.instance) {
+                    $.qrCodeReader.instance.close();
+                    log('✅ Instância fechada');
+                }
+            } catch (error) {
+                log('⚠️ Erro ao fechar: ' + error.message);
+            }
+            
+            $('#qr-reader').hide().empty();
+            cameraAtiva = false;
+            $('#btn-test').text('📷 TESTAR CÂMERA').removeClass('btn-danger').addClass('btn-primary');
+            updateStatus('Câmera parada', 'warning');
+            log('✅ Câmera parada');
+        }
+    </script>
+</body>
+</html>
